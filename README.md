@@ -2,12 +2,14 @@
 
 Structured note intake, meeting summaries, and account tracking for Obsidian.
 
+[xdlabs.io/work/vaultflow](https://www.xdlabs.io/work/vaultflow) · [GitLab](https://gitlab.com/xdlabs-io/vaultflow) · Companion plugin: [VaultOS](https://gitlab.com/xdlabs-io/vaultos)
+
 [![Obsidian Plugin](https://img.shields.io/badge/Obsidian-Plugin-7C3AED?logo=obsidian&logoColor=white)](https://obsidian.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 
 VaultFlow organizes meeting notes and transcripts in your vault. It reads incoming notes, drafts summaries and action items, and connects attendees and accounts using your preferred language model.
 
-![VaultFlow Intelligence Hub Overview](./screenshot_1280x800.svg)
+![VaultFlow Intelligence Hub Overview](./screenshot-light.webp)
 
 ---
 
@@ -38,7 +40,7 @@ VaultFlow organizes meeting notes and transcripts in your vault. It reads incomi
 4. Select **Install**, then **Enable**.
 
 ### Manual Installation
-1. Download `manifest.json`, `main.js`, and `styles.css` from the latest [Release](https://github.com/Rbm3267/obsidian-flow/releases).
+1. Download `manifest.json`, `main.js`, and `styles.css` from the latest [GitLab Release](https://gitlab.com/xdlabs-io/vaultflow/-/releases) (or build from source below).
 2. Move them into `<vault>/.obsidian/plugins/vaultflow/`.
 3. Reload Obsidian and turn on **VaultFlow** in **Community plugins**.
 
@@ -56,8 +58,8 @@ In **Settings** → **VaultFlow**:
 ## Development
 
 ```bash
-git clone https://github.com/Rbm3267/obsidian-flow.git
-cd obsidian-flow
+git clone https://gitlab.com/xdlabs-io/vaultflow.git
+cd vaultflow
 npm install
 npm run dev    # watch build
 npm run build  # production build
