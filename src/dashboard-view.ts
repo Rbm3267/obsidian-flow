@@ -33,33 +33,33 @@ export class AccountDashboardView extends ItemView {
     container.empty();
     container.addClass('of-dashboard-container');
 
-    const [accounts, meetings] = await Promise.all([
-      this.getAccounts(),
+    const [projects, meetings] = await Promise.all([
+      this.getProjects(),
       this.getRecentMeetings(),
     ]);
 
     // Header
     const header = container.createDiv({ cls: 'of-dashboard-header' });
-    header.createEl('h1', { text: 'Account Intelligence' });
-    header.createSpan({ cls: 'of-header-subtitle', text: `${accounts.length} active customer profiles indexed` });
+    header.createEl('h1', { text: 'Project Intelligence' });
+    header.createSpan({ cls: 'of-header-subtitle', text: `${projects.length} active projects indexed` });
 
-    // Grid of Accounts
+    // Grid of Projects
     const grid = container.createDiv({ cls: 'of-accounts-grid' });
-    for (const acc of accounts) {
+    for (const proj of projects) {
       const card = grid.createDiv({ cls: 'of-account-card' });
       
       const cardTop = card.createDiv({ cls: 'of-card-top' });
-      cardTop.createEl('h3', { text: acc.name });
+      cardTop.createEl('h3', { text: proj.name });
       
-      cardTop.createSpan({ cls: `of-health-badge of-health-${acc.health.toLowerCase()}`, text: acc.health });
+      cardTop.createSpan({ cls: `of-health-badge of-health-${proj.health.toLowerCase()}`, text: proj.health });
       
       const statsRow = card.createDiv({ cls: 'of-card-stats' });
-      statsRow.createSpan({ text: `${acc.meetingCount} meetings` });
+      statsRow.createSpan({ text: `${proj.meetingCount} meetings` });
       statsRow.createSpan({ text: '·' });
-      statsRow.createSpan({ text: `${acc.taskCount} open tasks` });
+      statsRow.createSpan({ text: `${proj.taskCount} open tasks` });
 
       card.addEventListener('click', () => {
-        void this.app.workspace.openLinkText(acc.path, '', false);
+        void this.app.workspace.openLinkText(proj.path, '', false);
       });
     }
 
@@ -78,16 +78,16 @@ export class AccountDashboardView extends ItemView {
     }
   }
 
-  private async getAccounts(): Promise<{ name: string; path: string; health: string; meetingCount: number; taskCount: number }[]> {
-    const accFolder = this.settings.accountsFolder || 'Accounts';
-    const files = getMarkdownFilesUnderFolder(this.app.vault, accFolder);
+  private async getProjects(): Promise<{ name: string; path: string; health: string; meetingCount: number; taskCount: number }[]> {
+    const projFolder = this.settings.projectsFolder || this.settings.accountsFolder || 'Projects';
+    const files = getMarkdownFilesUnderFolder(this.app.vault, projFolder);
 
     const result: { name: string; path: string; health: string; meetingCount: number; taskCount: number }[] = [];
     for (const file of files) {
       const cache = this.app.metadataCache.getFileCache(file);
       const fm = (cache?.frontmatter && typeof cache.frontmatter === 'object') ? cache.frontmatter : {};
       result.push({
-        name: String(fm.company || fm.name || file.basename),
+        name: String(fm.project || fm.name || fm.company || file.basename),
         path: file.path,
         health: String(fm.health || 'GREEN'),
         meetingCount: 0,

@@ -37,7 +37,7 @@ export default class ObsidianFlowPlugin extends Plugin {
 
     this.addCommand({
       id: 'open-hub',
-      name: 'Open Account Intelligence Hub',
+      name: 'Open Project Intelligence Hub',
       callback: () => {
         void this.activateDashboard();
       },
@@ -104,7 +104,7 @@ export default class ObsidianFlowPlugin extends Plugin {
         '---',
         `title: "${enriched.title}"`,
         `date: "${enriched.date}"`,
-        enriched.account ? `account: "[[${enriched.account}]]"` : null,
+        enriched.project ? `project: "[[${enriched.project}]]"` : null,
         `attendees: [${enriched.attendees.map(a => `"${a}"`).join(', ')}]`,
         `tags: [${enriched.tags.join(', ')}]`,
         '---',

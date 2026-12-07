@@ -1,13 +1,13 @@
 # VaultFlow
 
-Structured note intake, meeting summaries, and account tracking for Obsidian.
+Structured note intake, meeting summaries, and project tracking for Obsidian.
 
 [xdlabs.io/work/vaultflow](https://www.xdlabs.io/work/vaultflow) · [GitHub](https://github.com/Rbm3267/obsidian-flow) · Companion plugin: [VaultOS](https://github.com/Rbm3267/obsidian-vaultos)
 
-[![Obsidian Plugin](https://img.shields.io/badge/Obsidian-Plugin-7C3AED?logo=obsidian&logoColor=white)](https://obsidian.md)
+[![Obsidian Plugin](https://img.shields.io/badge/Obsidian-Plugin-7C3AED?logo=obsidian&logoColor=white)](https://community.obsidian.md/plugins/vaultflow)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 
-VaultFlow organizes meeting notes and transcripts in your vault. It reads incoming notes, drafts summaries and action items, and connects attendees and accounts using your preferred language model.
+VaultFlow organizes meeting notes and transcripts in your vault. It reads incoming notes, drafts summaries and action items, and connects attendees and projects using your preferred language model.
 
 ![VaultFlow Intelligence Hub Overview](./screenshot-light.webp)
 
@@ -26,7 +26,7 @@ VaultFlow organizes meeting notes and transcripts in your vault. It reads incomi
   - **Anthropic Claude** (3.5 Sonnet, 3.5 Haiku, 3 Opus)
   - **OpenAI** (GPT-4o, GPT-4o-mini, o1-mini)
   - **Ollama** (Local models: Llama 3, Mistral, Qwen)
-- **Account Overview**: Displays account notes, meeting history, and open tasks in a single view.
+- **Project Intelligence**: Displays project notes, meeting history, and open tasks in a single view.
 - **Theme Support**: Matches light and dark themes using Obsidian's standard CSS variables.
 
 ---
@@ -51,7 +51,7 @@ VaultFlow organizes meeting notes and transcripts in your vault. It reads incomi
 In **Settings** → **VaultFlow**:
 - Choose your AI provider.
 - Enter your API key or local Ollama address.
-- Adjust folder paths (`00_Inbox`, `raw/meetings`, `Accounts`).
+- Adjust folder paths (`00_Inbox`, `raw/meetings`, `Projects`).
 
 ---
 

@@ -12,7 +12,8 @@ export interface ObsidianFlowSettings {
   ollamaModel: string;
   inboxFolder: string;
   meetingsFolder: string;
-  accountsFolder: string;
+  projectsFolder: string;
+  accountsFolder?: string;
   templatesFolder: string;
   autoLinkEntities: boolean;
   autoExtractTasks: boolean;
@@ -30,7 +31,7 @@ export const DEFAULT_SETTINGS: ObsidianFlowSettings = {
   ollamaModel: 'llama3',
   inboxFolder: '00_Inbox',
   meetingsFolder: 'raw/meetings',
-  accountsFolder: 'Accounts',
+  projectsFolder: 'Projects',
   templatesFolder: 'Templates',
   autoLinkEntities: true,
   autoExtractTasks: true,
@@ -39,7 +40,7 @@ export const DEFAULT_SETTINGS: ObsidianFlowSettings = {
 export interface MeetingEnrichmentResult {
   title: string;
   date: string;
-  account?: string;
+  project?: string;
   attendees: string[];
   summary: string;
   actionItems: string[];

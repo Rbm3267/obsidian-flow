@@ -35,17 +35,17 @@ export class ObsidianFlowSettingTab extends PluginSettingTab {
             },
           },
           {
-            name: 'Accounts folder',
-            desc: 'Directory containing customer or account profile pages.',
+            name: 'Projects folder',
+            desc: 'Directory containing your active project pages.',
             control: {
               type: 'folder',
-              key: 'accountsFolder',
-              placeholder: 'Accounts',
+              key: 'projectsFolder',
+              placeholder: 'Projects',
             },
           },
           {
             name: 'Auto-link entities',
-            desc: 'Automatically wrap attendee names and account names in [[WikiLinks]] during synthesis.',
+            desc: 'Automatically wrap attendee names and project names in [[WikiLinks]] during synthesis.',
             control: {
               type: 'toggle',
               key: 'autoLinkEntities',

@@ -61,7 +61,7 @@ export class IngestionProcessor {
       '---',
       `title: "${enriched.title}"`,
       `date: "${enriched.date}"`,
-      enriched.account ? `account: "[[${enriched.account}]]"` : null,
+      enriched.project ? `project: "[[${enriched.project}]]"` : null,
       `attendees: [${enriched.attendees.map(a => `"${a}"`).join(', ')}]`,
       `tags: [${enriched.tags.join(', ')}]`,
       '---',

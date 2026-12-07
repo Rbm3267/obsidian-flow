@@ -1,7 +1,7 @@
 {
   "name": "obsidian-flow",
   "version": "1.0.2",
-  "description": "Intelligent note ingestion, meeting synthesis, account intelligence, and knowledge graphs powered by your choice of LLM.",
+  "description": "Intelligent note ingestion, meeting synthesis, project intelligence, and knowledge graphs powered by your choice of LLM.",
   "main": "main.js",
   "scripts": {
     "dev": "node esbuild.config.mjs",

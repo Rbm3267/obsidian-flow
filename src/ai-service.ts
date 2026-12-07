@@ -51,7 +51,7 @@ Return valid JSON matching this schema:
 {
   "title": "Concise meeting title",
   "date": "YYYY-MM-DD",
-  "account": "Client or company name if mentioned, or null",
+  "project": "Project or initiative name if mentioned, or null",
   "attendees": ["Person 1", "Person 2"],
   "summary": "3-4 sentence summary of what was discussed",
   "keyDecisions": ["Decision 1", "Decision 2"],
@@ -88,7 +88,7 @@ ${rawTranscript}`;
       return {
         title: typeof parsed.title === 'string' ? parsed.title : fallbackTitle.replace(/\.md$/, ''),
         date: typeof parsed.date === 'string' ? parsed.date : new Date().toISOString().slice(0, 10),
-        account: typeof parsed.account === 'string' ? parsed.account : undefined,
+        project: typeof parsed.project === 'string' ? parsed.project : (typeof parsed.account === 'string' ? parsed.account : undefined),
         attendees: Array.isArray(parsed.attendees) ? parsed.attendees.filter((a): a is string => typeof a === 'string') : [],
         summary: typeof parsed.summary === 'string' ? parsed.summary : 'Summary unavailable.',
         actionItems: Array.isArray(parsed.actionItems) ? parsed.actionItems.filter((a): a is string => typeof a === 'string') : [],
