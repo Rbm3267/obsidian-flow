@@ -1,5 +1,7 @@
 export type AIProvider = 'gemini' | 'claude' | 'openai' | 'ollama';
 
+export type MemoryTier = 'long-term' | 'episodic' | 'decayed';
+
 export interface ObsidianFlowSettings {
   aiProvider: AIProvider;
   geminiApiKey: string;
@@ -17,6 +19,12 @@ export interface ObsidianFlowSettings {
   templatesFolder: string;
   autoLinkEntities: boolean;
   autoExtractTasks: boolean;
+  // MIRAS Long-Term Memory settings
+  memoryEnabled: boolean;
+  memoryIndexPath: string;
+  memorySurpriseThreshold: number;
+  memoryHalfLifeDays: number;
+  memoryTopK: number;
 }
 
 export const DEFAULT_SETTINGS: ObsidianFlowSettings = {
@@ -35,6 +43,11 @@ export const DEFAULT_SETTINGS: ObsidianFlowSettings = {
   templatesFolder: 'Templates',
   autoLinkEntities: true,
   autoExtractTasks: true,
+  memoryEnabled: true,
+  memoryIndexPath: '_meta/memory-index.json',
+  memorySurpriseThreshold: 0.6,
+  memoryHalfLifeDays: 30,
+  memoryTopK: 5,
 };
 
 export interface MeetingEnrichmentResult {
@@ -46,4 +59,56 @@ export interface MeetingEnrichmentResult {
   actionItems: string[];
   keyDecisions: string[];
   tags: string[];
+  distilledFacts: string[];
+  surpriseScore: number;
+  surpriseReason?: string;
+}
+
+export interface MemoryEntry {
+  id: string;
+  path: string;
+  title: string;
+  project?: string;
+  entities: string[];
+  tags: string[];
+  distilledFacts: string[];
+  surpriseScore: number;
+  effectiveSurprise: number;
+  surpriseReason?: string;
+  salience: number;
+  tier: MemoryTier;
+  accessCount: number;
+  createdAt: string;
+  lastAccessedAt: string;
+  lastDecayedAt: string;
+}
+
+export interface TopicMomentum {
+  topic: string;
+  momentum: number;
+  lastUpdatedAt: string;
+}
+
+export interface MemoryIndex {
+  version: 1;
+  updatedAt: string;
+  lastDecayPassAt: string;
+  entries: Record<string, MemoryEntry>;
+  topicMomentum: Record<string, TopicMomentum>;
+}
+
+export interface RetrievedMemory {
+  entry: MemoryEntry;
+  score: number;
+}
+
+export interface MemoryStats {
+  total: number;
+  longTerm: number;
+  episodic: number;
+  decayed: number;
+  avgSurprise: number;
+  activeTopics: TopicMomentum[];
+  recentHighSurprise: MemoryEntry[];
+  staleCandidates: MemoryEntry[];
 }

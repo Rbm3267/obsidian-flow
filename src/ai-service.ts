@@ -1,5 +1,5 @@
 import { requestUrl } from 'obsidian';
-import { ObsidianFlowSettings, MeetingEnrichmentResult } from './types';
+import { ObsidianFlowSettings, MeetingEnrichmentResult, RetrievedMemory } from './types';
 
 interface GeminiCandidate {
   content?: {
@@ -45,8 +45,22 @@ export class AIService {
     this.settings = settings;
   }
 
-  async enrichMeeting(rawTranscript: string, filename: string): Promise<MeetingEnrichmentResult> {
+  async enrichMeeting(
+    rawTranscript: string,
+    filename: string,
+    priorMemories: RetrievedMemory[] = []
+  ): Promise<MeetingEnrichmentResult> {
+    const priorBlock = priorMemories.length > 0
+      ? `\nExisting Long-Term Memory Context (compare against this to score novelty/surprise):\n${priorMemories
+          .map(
+            (m, i) =>
+              `${i + 1}. [${m.entry.title}${m.entry.project ? ` · ${m.entry.project}` : ''}] ${m.entry.distilledFacts.join('; ')}`
+          )
+          .join('\n')}\n`
+      : '\nExisting Long-Term Memory Context: None yet (score based on intrinsic durability and decision impact).\n';
+
     const prompt = `Analyze this meeting note or transcript and extract the key information.
+Compare against the existing long-term memory context and rate how surprising, novel, or belief-updating this note is (surpriseScore from 0.0 for routine status updates to 1.0 for major pivots, architecture changes, or unexpected risks).
 Return valid JSON matching this schema:
 {
   "title": "Concise meeting title",
@@ -56,9 +70,12 @@ Return valid JSON matching this schema:
   "summary": "3-4 sentence summary of what was discussed",
   "keyDecisions": ["Decision 1", "Decision 2"],
   "actionItems": ["Action item 1 (@Owner)", "Action item 2"],
-  "tags": ["meeting", "relevant-topic"]
+  "tags": ["meeting", "relevant-topic"],
+  "distilledFacts": ["2-4 atomic durable facts worth remembering long-term"],
+  "surpriseScore": 0.72,
+  "surpriseReason": "One concise sentence explaining why this is novel or routine"
 }
-
+${priorBlock}
 Source Content:
 ${rawTranscript}`;
 
@@ -85,6 +102,13 @@ ${rawTranscript}`;
     try {
       const cleaned = raw.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```$/i, '').trim();
       const parsed = JSON.parse(cleaned) as Record<string, unknown>;
+      const rawScore = typeof parsed.surpriseScore === 'number'
+        ? parsed.surpriseScore
+        : (typeof parsed.surpriseScore === 'string' ? Number.parseFloat(parsed.surpriseScore) : 0.5);
+      const surpriseScore = Number.isFinite(rawScore) ? Math.max(0, Math.min(1, rawScore)) : 0.5;
+      const distilledFacts = Array.isArray(parsed.distilledFacts)
+        ? parsed.distilledFacts.filter((f): f is string => typeof f === 'string')
+        : [];
       return {
         title: typeof parsed.title === 'string' ? parsed.title : fallbackTitle.replace(/\.md$/, ''),
         date: typeof parsed.date === 'string' ? parsed.date : new Date().toISOString().slice(0, 10),
@@ -94,6 +118,9 @@ ${rawTranscript}`;
         actionItems: Array.isArray(parsed.actionItems) ? parsed.actionItems.filter((a): a is string => typeof a === 'string') : [],
         keyDecisions: Array.isArray(parsed.keyDecisions) ? parsed.keyDecisions.filter((d): d is string => typeof d === 'string') : [],
         tags: Array.isArray(parsed.tags) ? parsed.tags.filter((t): t is string => typeof t === 'string') : ['meeting'],
+        distilledFacts,
+        surpriseScore,
+        surpriseReason: typeof parsed.surpriseReason === 'string' ? parsed.surpriseReason : undefined,
       };
     } catch {
       return {
@@ -104,6 +131,8 @@ ${rawTranscript}`;
         actionItems: [],
         keyDecisions: [],
         tags: ['meeting'],
+        distilledFacts: [],
+        surpriseScore: 0.5,
       };
     }
   }

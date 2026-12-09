@@ -1,6 +1,7 @@
 import { Plugin, WorkspaceLeaf, Notice, TFile } from 'obsidian';
 import { ObsidianFlowSettings, DEFAULT_SETTINGS } from './types';
 import { AIService } from './ai-service';
+import { MemoryEngine } from './memory-engine';
 import { IngestionProcessor } from './processor';
 import { AccountDashboardView, VIEW_TYPE_OBSIDIANFLOW_DASHBOARD } from './dashboard-view';
 import { ObsidianFlowSettingTab } from './settings';
@@ -8,18 +9,36 @@ import { ObsidianFlowSettingTab } from './settings';
 export default class ObsidianFlowPlugin extends Plugin {
   settings: ObsidianFlowSettings;
   aiService: AIService;
+  memoryEngine: MemoryEngine;
   processor: IngestionProcessor;
 
   async onload() {
     await this.loadSettings();
     this.aiService = new AIService(this.settings);
-    this.processor = new IngestionProcessor(this.app, this.settings, this.aiService);
+    this.memoryEngine = new MemoryEngine(this.app, this.settings);
+    this.processor = new IngestionProcessor(this.app, this.settings, this.aiService, this.memoryEngine);
 
     // Register custom view
     this.registerView(
       VIEW_TYPE_OBSIDIANFLOW_DASHBOARD,
-      (leaf: WorkspaceLeaf) => new AccountDashboardView(leaf, this.settings)
+      (leaf: WorkspaceLeaf) => new AccountDashboardView(leaf, this.settings, this.memoryEngine)
     );
+
+    // Reinforce salience gently whenever a tracked note is opened
+    this.registerEvent(
+      this.app.workspace.on('file-open', (file: TFile | null) => {
+        if (file && file.extension === 'md') {
+          void this.memoryEngine.reinforceByPath(file.path);
+        }
+      })
+    );
+
+    // Run non-destructive decay pass lazily once per 24h after layout ready
+    this.app.workspace.onLayoutReady(() => {
+      if (this.settings.memoryEnabled) {
+        void this.memoryEngine.runDecayPass(false);
+      }
+    });
 
     // Ribbon icon: quick ingest
     this.addRibbonIcon('git-pull-request', 'VaultFlow: Ingest Inbox', () => {
@@ -44,6 +63,15 @@ export default class ObsidianFlowPlugin extends Plugin {
     });
 
     this.addCommand({
+      id: 'run-memory-decay',
+      name: 'Run MIRAS Memory Decay Pass',
+      callback: async () => {
+        const res = await this.memoryEngine.runDecayPass(true);
+        new Notice(`VaultFlow MIRAS: Updated ${res.updatedCount} memories (${res.decayedCount} moved to decayed tier).`);
+      },
+    });
+
+    this.addCommand({
       id: 'synthesize-active-note',
       name: 'Synthesize Active Note with AI',
       checkCallback: (checking: boolean) => {
@@ -59,11 +87,14 @@ export default class ObsidianFlowPlugin extends Plugin {
     });
 
     // Codeblock processor for embedded card
-    this.registerMarkdownCodeBlockProcessor('vaultflow-dashboard', (source, el) => {
+    this.registerMarkdownCodeBlockProcessor('vaultflow-dashboard', async (_source, el) => {
       el.empty();
       const wrap = el.createDiv({ cls: 'of-embedded-card' });
+      const stats = await this.memoryEngine.getStats();
       wrap.createEl('h4', { text: 'VaultFlow Intelligence' });
-      wrap.createSpan({ text: 'Active intelligence context indexed.' });
+      wrap.createSpan({
+        text: `${stats.longTerm} long-term memories · ${stats.activeTopics.length} active momentum topics · ${stats.decayed} decayed`,
+      });
     });
 
     // Settings
@@ -98,19 +129,31 @@ export default class ObsidianFlowPlugin extends Plugin {
     new Notice(`VaultFlow: Synthesizing ${file.basename}...`);
     try {
       const content = await this.app.vault.read(file);
-      const enriched = await this.aiService.enrichMeeting(content, file.basename);
-      
+      const priorMemories = this.settings.memoryEnabled
+        ? await this.memoryEngine.retrieveContext(content)
+        : [];
+      const enriched = await this.aiService.enrichMeeting(content, file.basename, priorMemories);
+      const memEntry = this.settings.memoryEnabled
+        ? await this.memoryEngine.recordMemory(file.path, enriched)
+        : null;
+
       const frontmatter = [
         '---',
-        `title: "${enriched.title}"`,
+        `title: "${enriched.title.replace(/"/g, '\\"')}"`,
         `date: "${enriched.date}"`,
         enriched.project ? `project: "[[${enriched.project}]]"` : null,
         `attendees: [${enriched.attendees.map(a => `"${a}"`).join(', ')}]`,
         `tags: [${enriched.tags.join(', ')}]`,
+        memEntry ? `surprise_score: ${memEntry.effectiveSurprise}` : null,
+        memEntry ? `memory_tier: "${memEntry.tier}"` : null,
         '---',
       ].filter(Boolean).join('\n');
 
-      const body = `${frontmatter}\n\n## Summary\n${enriched.summary}\n\n## Key Decisions\n${enriched.keyDecisions.map(d => `- ${d}`).join('\n')}\n\n## Action Items\n${enriched.actionItems.map(a => `- [ ] ${a}`).join('\n')}\n`;
+      let body = `${frontmatter}\n\n## Summary\n${enriched.summary}\n\n`;
+      if (enriched.distilledFacts.length > 0) {
+        body += `## Distilled Memory Facts\n${enriched.distilledFacts.map(f => `- ${f}`).join('\n')}\n\n`;
+      }
+      body += `## Key Decisions\n${enriched.keyDecisions.map(d => `- ${d}`).join('\n')}\n\n## Action Items\n${enriched.actionItems.map(a => `- [ ] ${a}`).join('\n')}\n`;
 
       await this.app.vault.modify(file, body);
       new Notice(`VaultFlow: Successfully enriched ${file.basename}!`);
@@ -127,5 +170,6 @@ export default class ObsidianFlowPlugin extends Plugin {
   async saveSettings() {
     await this.saveData(this.settings);
     this.aiService?.updateSettings(this.settings);
+    this.memoryEngine?.updateSettings(this.settings);
   }
 }
