@@ -107,7 +107,7 @@ export class MemoryEngine {
     const queryTokens = tokenize(rawText);
     if (queryTokens.size === 0) return [];
 
-    const activeEntries = Object.values(index.entries).filter(e => e.tier !== 'decayed');
+    const activeEntries: MemoryEntry[] = recordValues(index.entries).filter(e => e.tier !== 'decayed');
     if (activeEntries.length === 0) return [];
 
     // Compute inverse document frequency across active memory entries
@@ -266,7 +266,7 @@ export class MemoryEngine {
     let decayedCount = 0;
     let updatedCount = 0;
 
-    for (const entry of Object.values(index.entries)) {
+    for (const entry of recordValues(index.entries)) {
       const lastRef = Date.parse(entry.lastDecayedAt || entry.lastAccessedAt || entry.createdAt);
       const daysElapsed = Math.max(0, (now.getTime() - lastRef) / DAY_MS);
       if (daysElapsed < 0.01 && !force) continue;
@@ -289,7 +289,7 @@ export class MemoryEngine {
     }
 
     // Decay topic momentum values as well
-    for (const topicState of Object.values(index.topicMomentum)) {
+    for (const topicState of recordValues(index.topicMomentum)) {
       const hoursElapsed = Math.max(0, (now.getTime() - Date.parse(topicState.lastUpdatedAt)) / HOUR_MS);
       topicState.momentum = round3(topicState.momentum * Math.exp(-MOMENTUM_DECAY_PER_HOUR * hoursElapsed));
       topicState.lastUpdatedAt = nowIso;
@@ -302,7 +302,7 @@ export class MemoryEngine {
 
   async getStats(): Promise<MemoryStats> {
     const index = await this.load();
-    const entries = Object.values(index.entries);
+    const entries: MemoryEntry[] = recordValues(index.entries);
 
     let longTerm = 0;
     let episodic = 0;
@@ -326,7 +326,7 @@ export class MemoryEngine {
       .sort((a, b) => a.salience - b.salience)
       .slice(0, 5);
 
-    const activeTopics: TopicMomentum[] = Object.values(index.topicMomentum)
+    const activeTopics: TopicMomentum[] = recordValues(index.topicMomentum)
       .filter(t => t.momentum >= 0.2)
       .sort((a, b) => b.momentum - a.momentum)
       .slice(0, 6);
@@ -388,6 +388,10 @@ function hashPath(path: string): string {
 function clamp01(n: number): number {
   if (!Number.isFinite(n)) return 0.5;
   return Math.max(0, Math.min(1, n));
+}
+
+function recordValues<T>(record: Record<string, T>): T[] {
+  return Object.keys(record).map(key => record[key]);
 }
 
 function round3(n: number): number {
