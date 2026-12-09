@@ -7,20 +7,26 @@ Structured note intake, meeting summaries, and project tracking for Obsidian.
 [![Obsidian Plugin](https://img.shields.io/badge/Obsidian-Plugin-7C3AED?logo=obsidian&logoColor=white)](https://community.obsidian.md/plugins/vaultflow)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 
-VaultFlow organizes meeting notes and transcripts in your vault. It reads incoming notes, drafts summaries and action items, and connects attendees and projects using your preferred language model.
+VaultFlow organizes meeting notes and transcripts in your vault. It reads incoming notes, drafts summaries and action items, connects attendees and projects, and maintains a **MIRAS-inspired long-term memory index** using your preferred language model.
 
-![VaultFlow Intelligence Hub Overview](./screenshot-light.webp)
+![VaultFlow Intelligence Hub Overview](./screenshot-hub-light.png)
 
 ---
 
 ## Features
 
+- **MIRAS Long-Term Memory Engine**:
+  - **Surprise-Gated Promotion**: Compares incoming notes against prior salient memories in a single LLM pass and promotes high-novelty decisions to `long-term` memory.
+  - **Topic Momentum**: Temporarily boosts retention for follow-up notes when a high-surprise event occurs on a project or topic.
+  - **Non-Destructive Salience Decay**: Gently decays unreferenced entries in `_meta/memory-index.json` without ever modifying or deleting raw Markdown notes.
 - **Inbox Processing**: Put raw notes or transcripts into `00_Inbox` and process them into `raw/meetings/` with one click.
 - **Structured Notes**:
-  - Concise summaries
+  - Concise summaries & distilled long-term memory facts
   - Attendees linked as `[[WikiLinks]]`
   - Key decisions and discussion points
   - Action items formatted as `- [ ]` tasks
+
+![VaultFlow Synthesized Note & MIRAS Memory Inspector](./screenshot-memory-note.png)
 - **Model Choice**:
   - **Google Gemini** (1.5 Flash, 1.5 Pro, 2.0)
   - **Anthropic Claude** (3.5 Sonnet, 3.5 Haiku, 3 Opus)

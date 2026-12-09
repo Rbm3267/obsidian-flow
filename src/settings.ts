@@ -54,6 +54,68 @@ export class ObsidianFlowSettingTab extends PluginSettingTab {
         ],
       },
 
+      // ── Long-term memory (MIRAS) ─────────────────────────
+      {
+        type: 'group',
+        heading: 'Long-term memory (MIRAS)',
+        items: [
+          {
+            name: 'Enable MIRAS memory engine',
+            desc: 'Track surprise-gated facts, topic momentum, and non-destructive salience decay across ingested notes.',
+            control: {
+              type: 'toggle',
+              key: 'memoryEnabled',
+            },
+          },
+          {
+            name: 'Memory index path',
+            desc: 'Vault-relative JSON cache shared with VaultFlow Hub and VaultOS widgets.',
+            visible: () => this.plugin.settings.memoryEnabled,
+            control: {
+              type: 'text',
+              key: 'memoryIndexPath',
+              placeholder: '_meta/memory-index.json',
+            },
+          },
+          {
+            name: 'Surprise promotion threshold',
+            desc: 'Minimum effective surprise score (0.1–0.95) required to promote a note into long-term memory.',
+            visible: () => this.plugin.settings.memoryEnabled,
+            control: {
+              type: 'slider',
+              key: 'memorySurpriseThreshold',
+              min: 0.1,
+              max: 0.95,
+              step: 0.05,
+            },
+          },
+          {
+            name: 'Salience half-life (days)',
+            desc: 'Days before an unreferenced memory decays to half its retrieval weight. Raw notes are never deleted.',
+            visible: () => this.plugin.settings.memoryEnabled,
+            control: {
+              type: 'slider',
+              key: 'memoryHalfLifeDays',
+              min: 7,
+              max: 120,
+              step: 1,
+            },
+          },
+          {
+            name: 'Context retrieval depth (top-K)',
+            desc: 'Number of prior salient memories injected into each synthesis prompt for novelty scoring.',
+            visible: () => this.plugin.settings.memoryEnabled,
+            control: {
+              type: 'slider',
+              key: 'memoryTopK',
+              min: 1,
+              max: 12,
+              step: 1,
+            },
+          },
+        ],
+      },
+
       // ── AI engine ────────────────────────────────────────
       {
         type: 'group',

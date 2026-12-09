@@ -1,17 +1,20 @@
 import { App, TFile, Notice } from 'obsidian';
-import { ObsidianFlowSettings, MeetingEnrichmentResult } from './types';
+import { ObsidianFlowSettings, MeetingEnrichmentResult, MemoryEntry } from './types';
 import { AIService } from './ai-service';
+import { MemoryEngine } from './memory-engine';
 import { getMarkdownFilesUnderFolder } from './vault-utils';
 
 export class IngestionProcessor {
   private app: App;
   private settings: ObsidianFlowSettings;
   private aiService: AIService;
+  private memoryEngine: MemoryEngine;
 
-  constructor(app: App, settings: ObsidianFlowSettings, aiService: AIService) {
+  constructor(app: App, settings: ObsidianFlowSettings, aiService: AIService, memoryEngine: MemoryEngine) {
     this.app = app;
     this.settings = settings;
     this.aiService = aiService;
+    this.memoryEngine = memoryEngine;
   }
 
   async processInbox(): Promise<number> {
@@ -48,7 +51,17 @@ export class IngestionProcessor {
 
   private async processSingleNote(file: TFile): Promise<void> {
     const content = await this.app.vault.read(file);
-    const enriched: MeetingEnrichmentResult = await this.aiService.enrichMeeting(content, file.basename);
+
+    // Retrieve prior salient memories for MIRAS surprise scoring
+    const priorMemories = this.settings.memoryEnabled
+      ? await this.memoryEngine.retrieveContext(content)
+      : [];
+
+    const enriched: MeetingEnrichmentResult = await this.aiService.enrichMeeting(
+      content,
+      file.basename,
+      priorMemories
+    );
 
     // Format destination path
     const meetFolder = this.settings.meetingsFolder || 'raw/meetings';
@@ -56,19 +69,31 @@ export class IngestionProcessor {
 
     const destPath = `${meetFolder}/${file.name}`;
 
+    // Record memory entry (computes topic momentum + surprise-gated tier)
+    let memEntry: MemoryEntry | null = null;
+    if (this.settings.memoryEnabled) {
+      memEntry = await this.memoryEngine.recordMemory(destPath, enriched);
+    }
+
     // Format synthesized note
     const frontmatter = [
       '---',
-      `title: "${enriched.title}"`,
+      `title: "${enriched.title.replace(/"/g, '\\"')}"`,
       `date: "${enriched.date}"`,
       enriched.project ? `project: "[[${enriched.project}]]"` : null,
       `attendees: [${enriched.attendees.map(a => `"${a}"`).join(', ')}]`,
       `tags: [${enriched.tags.join(', ')}]`,
+      memEntry ? `surprise_score: ${memEntry.effectiveSurprise}` : null,
+      memEntry ? `memory_tier: "${memEntry.tier}"` : null,
       '---',
     ].filter(Boolean).join('\n');
 
     let body = `${frontmatter}\n\n## Summary\n${enriched.summary}\n\n`;
-    
+
+    if (enriched.distilledFacts.length > 0) {
+      body += `## Distilled Memory Facts\n${enriched.distilledFacts.map(f => `- ${f}`).join('\n')}\n\n`;
+    }
+
     if (enriched.keyDecisions.length > 0) {
       body += `## Key Decisions\n${enriched.keyDecisions.map(d => `- ${d}`).join('\n')}\n\n`;
     }

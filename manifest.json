@@ -1,9 +1,9 @@
 {
   "id": "vaultflow",
   "name": "VaultFlow",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "minAppVersion": "1.13.0",
-  "description": "Intelligent note ingestion, meeting synthesis, project intelligence, and knowledge graphs powered by your choice of LLM.",
+  "description": "Intelligent note ingestion, meeting synthesis, MIRAS long-term memory, and project intelligence powered by your choice of LLM.",
   "author": "XD Labs",
   "authorUrl": "https://xdlabs.io",
   "fundingUrl": "https://xdlabs.io",
